@@ -99,7 +99,7 @@ References inside `bible/` chapter notes are left alone, so the Bible text itsel
 - **Prefetch visible references** — applies only while live fetch is on.
 - **Give a gift** — this plugin is free and not for sale. If you find it useful, you can give a gift.
 
-The gift link is <https://ko-fi.com/PLACEHOLDER>. That address is a placeholder until the real Ko-fi page is added.
+The gift link is <https://ko-fi.com/glenndewar>.
 
 ## License
 

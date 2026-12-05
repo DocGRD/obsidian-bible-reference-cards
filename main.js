@@ -641,8 +641,8 @@ const LIVE_VERSE_MAX = 7;
  */
 const BLB_TOOLTIP_URL = "https://www.blueletterbible.org/remoteExtensions/toolTip/toolTipRemote.cfm";
 const BLB_MIN_INTERVAL_MS = 500;
-/** Ko-fi page. The PLACEHOLDER segment is replaced when the real page exists. */
-const FUNDING_URL = "https://ko-fi.com/PLACEHOLDER";
+/** Ko-fi page for the gift link in settings. */
+const FUNDING_URL = "https://ko-fi.com/glenndewar";
 
 function isLiveBlbVersion(code) {
   return !!LIVE_BLB_VERSIONS[String(code || "").toLowerCase()];
