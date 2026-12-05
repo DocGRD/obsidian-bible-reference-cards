@@ -1,0 +1,10 @@
+{
+  "id": "bible-reference-cards",
+  "name": "Bible Reference Cards",
+  "version": "1.2.1",
+  "minAppVersion": "1.0.0",
+  "description": "Turns Bible references into hover cards from local WEB, KJV, and BSB notes in your vault. Optional live ESV, NASB95, and NKJV text from Blue Letter Bible stays off until you enable it. Handles multi-segment refs and book-less forms such as 1:17 or v. 17.",
+  "author": "Glenn Dewar",
+  "fundingUrl": "https://ko-fi.com/glenndewar",
+  "isDesktopOnly": false
+}
