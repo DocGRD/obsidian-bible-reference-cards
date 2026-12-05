@@ -94,12 +94,19 @@ function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-const BOOK_ALT = Array.from(new Set(
-  BOOKS.flatMap(([name, , , , , aliases]) => [name, ...aliases])
-)).sort((a, b) => b.length - a.length).map((n) => {
-  // Allow flexible whitespace and optional dots: "1 Cor." / "1  Cor"
-  return escapeRe(n).replace(/\\?\s+/g, "\\s+").replace(/\\\./g, "\\.?");
-}).join("|");
+function bookAlt(entries) {
+  return Array.from(new Set(
+    entries.flatMap(([name, , , , , aliases]) => [name, ...aliases])
+  )).sort((a, b) => b.length - a.length).map((n) => {
+    // Allow flexible whitespace and optional dots: "1 Cor." / "1  Cor"
+    return escapeRe(n).replace(/\\?\s+/g, "\\s+").replace(/\\\./g, "\\.?");
+  }).join("|");
+}
+
+const BOOK_ALT = bookAlt(BOOKS);
+// 1/2/3 Samuel, Corinthians, John, and the rest. Their names start with a
+// number, so "and 1 Cor 13" must not be read as verse 1 of the previous ref.
+const NUMBERED_BOOK_ALT = bookAlt(BOOKS.filter(([name]) => /^[123]\s/.test(name)));
 
 const VERSION_ALT = VERSIONS.slice().sort((a, b) => b.length - a.length).map(escapeRe).join("|");
 
@@ -124,6 +131,9 @@ function lookupBook(rawBook) {
 // Named references use : or . between chapter and verse. A semicolon starts
 // a new segment (Gen 2:15-25; 3:16-19), not a cross-chapter dash.
 // Bare "Mark 2" / "James 1" stay unmatched unless "Book 3; 4" (whole chapters).
+// Numbered books are different: "1 Cor 13", "I John 1", and "1st Corinthians 13"
+// are that book and chapter. A leading 1/2/3 would otherwise be eaten as a
+// continuation verse ("5:13-14 and 1" + leftover "Cor 13").
 const CORE_RE = new RegExp(
   "(?<![\\w])(" + BOOK_ALT + ")\\.?" +
   "\\s+" +
@@ -155,6 +165,26 @@ const VERSE_FORM_RE = new RegExp(
 );
 
 const CONT_HEAD_RE = /^(?:[,;]|\s+and\s+|\s+or\s+|\s+cf\.?\s+)/i;
+
+// True when `text` begins with a book alias already known to the plugin
+// (full name, abbreviation, Roman numeral, or ordinal such as "1st").
+const BOOK_NAME_RE = new RegExp("^(?:" + BOOK_ALT + ")\\.?(?![\\w])", "i");
+
+function startsWithBookName(text) {
+  return BOOK_NAME_RE.test(text);
+}
+
+// Whole chapter of a numbered book, with no verse and no "; 4" chapter list.
+// "1 Cor 13:4" stays with CORE_RE. "1 Cor 13; 14" stays with BARE_CHAPTERS_RE.
+const NUMBERED_BOOK_CHAPTER_RE = new RegExp(
+  "(?<![\\w])(" + NUMBERED_BOOK_ALT + ")\\.?" +
+  "\\s+" +
+  "(\\d{1,3})" +
+  "(?![\\w])" +
+  "(?!\\s*[.:]\\s*\\d)" +
+  "(?!\\s*;\\s*\\d{1,3}(?!\\s*[.:]))",
+  "gi"
+);
 
 function makeRange(chapter, start, end) {
   const s = Number(start);
@@ -200,6 +230,9 @@ function addCoreRanges(ranges, book, chapter, verseStart, endChapterOrUndef, ver
  * After ';' a bare number is a whole chapter; chapter:verse is a new chapter segment.
  * 'and' / 'or' / 'cf.' follow the chapter:verse rule when a colon is present,
  * otherwise they behave like a comma (same-chapter verse).
+ * A book name after the separator is a new reference, not another verse.
+ * "and 1 Cor 13" stops here so "1" is not taken as verse 1; the same goes for
+ * "1st Corinthians", "2 John", and the other numbered-book aliases.
  */
 function parseContinuationTail(text, start, book, initialChapter) {
   const ranges = [];
@@ -214,6 +247,7 @@ function parseContinuationTail(text, start, book, initialChapter) {
     let j = i + sep.length;
     const ws = text.slice(j).match(/^\s*/);
     if (ws) j += ws[0].length;
+    if (startsWithBookName(text.slice(j))) break;
     const num = text.slice(j).match(/^(\d{1,3})(?:\s*[.:]\s*(\d{1,3}))?(?:\s*[-–—]\s*(?:(\d{1,3})\s*[.:]\s*)?(\d{1,3}))?/);
     if (!num) break;
     const n1 = Number(num[1]);
@@ -307,6 +341,29 @@ function parseNamedReferences(text) {
     if (ranges.length < 2) continue; // need at least "Book N; M"
     occupied.push({ start: m.index, end: tail.end });
     pushNamedRef(out, text, book, m[1], m.index, tail.end, ranges, tail.version);
+  }
+
+  NUMBERED_BOOK_CHAPTER_RE.lastIndex = 0;
+  while ((m = NUMBERED_BOOK_CHAPTER_RE.exec(text))) {
+    const book = lookupBook(m[1]);
+    if (!book) continue;
+    if (isAmbiguousLowercase(m[1])) continue;
+    const chapter = Number(m[2]);
+    if (chapter < 1 || chapter > book.maxCh) continue;
+    const matchEnd = m.index + m[0].length;
+    if (occupied.some((o) => m.index < o.end && matchEnd > o.start)) continue;
+    const tail = parseContinuationTail(text, matchEnd, book, chapter);
+    // Keep a trailing version ("1 Cor 13 ESV"). Do not swallow "and 7" or
+    // "; 4:5"; those belong to the following reference, not this chapter.
+    let end = matchEnd;
+    let version = null;
+    if (!tail.ranges.length) {
+      end = tail.end;
+      version = tail.version;
+    }
+    if (occupied.some((o) => m.index < o.end && end > o.start)) continue;
+    occupied.push({ start: m.index, end });
+    pushNamedRef(out, text, book, m[1], m.index, end, [wholeChapter(chapter)], version);
   }
 
   out.sort((a, b) => a.index - b.index);
@@ -452,6 +509,7 @@ function buildResolved(book, index, length, raw, ranges, version) {
  *
  * Context rule (documented in the plugin README):
  *  - Tight continuations after a named book ("," / ";" / "and") keep that book.
+ *  - A book name in that spot ("and 1 Cor 13", "cf. 1st John 1") is a new reference.
  *  - Other book-less forms (1:17, v. 17, vv. 16-18, verse 5, (3:16)) use the
  *    note's primary book (filename/title, then folder) when there is one.
  *  - If the note has no primary book, they use the most recent named book earlier
@@ -613,6 +671,69 @@ function extractVerses(markdown, startVerse, endVerse) {
 
 function formatPassage(items) {
   return items.map((it) => it.verse + "  " + it.text).join("\n\n");
+}
+
+function isWholeChapterRange(range) {
+  return !!range && range.start === 1 && range.end === 999;
+}
+
+/** "Galatians 5:13-14", "John 3:18", "1 Corinthians 13". */
+function formatOneRange(book, range) {
+  if (isWholeChapterRange(range)) return book + " " + range.chapter;
+  if (range.end === 999) return book + " " + range.chapter + ":" + range.start + "-end";
+  if (range.start === range.end) return book + " " + range.chapter + ":" + range.start;
+  return book + " " + range.chapter + ":" + range.start + "-" + range.end;
+}
+
+/**
+ * A cross-chapter span is stored as chapter:verse-through-end, then whole
+ * middle chapters, then the closing chapter:verse. Show it as one citation
+ * ("Genesis 1:1-2:3") instead of splitting the opening chapter off.
+ */
+function crossChapterSpan(ranges, i) {
+  const first = ranges[i];
+  if (!first || first.end !== 999 || i + 1 >= ranges.length) return null;
+  let k = i + 1;
+  while (
+    k < ranges.length &&
+    ranges[k].chapter === ranges[k - 1].chapter + 1 &&
+    isWholeChapterRange(ranges[k])
+  ) {
+    k++;
+  }
+  if (k >= ranges.length) return null;
+  const last = ranges[k];
+  if (last.chapter !== ranges[k - 1].chapter + 1) return null;
+  if (last.start !== 1 || last.end === 999) return null;
+  return { lastIndex: k, first, last };
+}
+
+/**
+ * Card title for a parsed reference. Always the resolved book plus chapter
+ * and verse, including when the link text is only "5:13-14" or "18".
+ * Each segment repeats the book, so "John 3:16 and 18" is
+ * "John 3:16; John 3:18".
+ */
+function formatReferenceHeading(ref) {
+  if (!ref) return "";
+  const book = ref.book || "";
+  const ranges = ref.ranges || [];
+  if (!book || !ranges.length) return String(ref.raw || "").trim();
+  const parts = [];
+  for (let i = 0; i < ranges.length; i++) {
+    const span = crossChapterSpan(ranges, i);
+    if (span) {
+      // The closing range always starts at verse 1, so "1:1-2:3" means through 2:3.
+      const endLabel = span.last.chapter + ":" + span.last.end;
+      parts.push(book + " " + span.first.chapter + ":" + span.first.start + "-" + endLabel);
+      i = span.lastIndex;
+      continue;
+    }
+    parts.push(formatOneRange(book, ranges[i]));
+  }
+  let title = parts.join("; ");
+  if (ref.version && VERSION_SET.has(ref.version)) title += " " + ref.version;
+  return title;
 }
 
 function displayVersion(code) {
@@ -786,6 +907,7 @@ const core = {
   extractVerses,
   stripMarkup,
   formatPassage,
+  formatReferenceHeading,
   displayVersion,
   isLiveBlbVersion,
   blbTooltipBook,
@@ -1271,7 +1393,7 @@ module.exports = class BibleReferenceCards extends Plugin {
       span.textContent = ref.raw;
       span.setAttribute("tabindex", "0");
       span.setAttribute("role", "button");
-      span.setAttribute("aria-label", "Show " + ref.raw);
+      span.setAttribute("aria-label", "Show " + core.formatReferenceHeading(ref));
       const open = (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -1308,10 +1430,11 @@ module.exports = class BibleReferenceCards extends Plugin {
     const card = document.createElement("div");
     card.className = "brh-card";
     card.setAttribute("role", "dialog");
-    card.setAttribute("aria-label", ref.raw);
+    const title = core.formatReferenceHeading(ref);
+    card.setAttribute("aria-label", title);
 
     const header = card.createDiv({ cls: "brh-card-header" });
-    header.createDiv({ cls: "brh-card-title", text: ref.raw.trim() });
+    header.createDiv({ cls: "brh-card-title", text: title });
     const closeBtn = header.createEl("button", { cls: "brh-card-close", text: "×", attr: { "aria-label": "Close" } });
     closeBtn.addEventListener("click", (ev) => { ev.stopPropagation(); this.closeCard(); });
 
@@ -1525,7 +1648,7 @@ module.exports = class BibleReferenceCards extends Plugin {
   }
 
   blbUserAgent() {
-    const version = this.manifest && this.manifest.version ? this.manifest.version : "1.2.1";
+    const version = this.manifest && this.manifest.version ? this.manifest.version : "1.2.2";
     return "BibleReferenceCards/" + version + " (Obsidian plugin; personal non-commercial Bible study; +https://github.com/DocGRD/obsidian-bible-reference-cards)";
   }
 
