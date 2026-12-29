@@ -96,6 +96,8 @@ Greek lexicon notes often copy STEPBible / Abbott-Smith citations. Those use a s
 
 A space after that first citation continues the same book when the next piece is another chapter and verse: `Act.20:4 21:29` is Acts 20:4 and Acts 21:29. A comma plus a bare verse stays in the same chapter: `Php.4:15, 17` and `Jhn.1:1, 14`. Ranges such as `Mat.13:20-23` stay one span. Plain lines such as `Acts 20:4, Acts 21:29, 2 Timothy 4:20` still work.
 
+Under the heading `## Modern Lexicon — Abbott-Smith / TBESG`, until the next `##` heading, Kingdoms citations use Septuagint numbering: `1Ki` is 1 Samuel, `2Ki` is 2 Samuel, `3Ki` is 1 Kings, and `4Ki` is 2 Kings. `Jdth` is Judith. Outside that section, `1Ki` and `2Ki` stay 1 Kings and 2 Kings. An unrecognized numbered abbreviation such as `5Ki.1:1` stays unlinked and does not split into a partial reference.
+
 Apocrypha and LXX books that show up in those notes (`Sir`, `Wis`, `1Ma`, `2Ma`, `3Ma`, and the rest of that set) are linked too. The card uses a matching chapter note when the vault has one. Blue Letter Bible does not host those passage pages, so a missing local text shows a not-available card instead of a dead link. Strong's numbers such as `G5161`, times, and ordinary numbers stay unlinked.
 
 ## Settings

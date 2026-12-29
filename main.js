@@ -74,7 +74,7 @@ const BOOKS = [
   ["Jude", 65, "jude", "jud", 1, ["Jud"]],
   ["Revelation", 66, "revelation", "rev", 22, ["Rev", "Re", "Rv", "Apocalypse", "Apoc"]],
   ["Tobit", 67, "tobit", "", 14, ["Tob", "Tb"]],
-  ["Judith", 68, "judith", "", 16, ["Jdt", "Jth"]],
+  ["Judith", 68, "judith", "", 16, ["Jdt", "Jdth", "Jth"]],
   ["Wisdom", 69, "wisdom", "", 19, ["Wis", "Wisdom of Solomon", "Ws"]],
   ["Sirach", 70, "sirach", "", 51, ["Sir", "Ecclesiasticus", "Ecclus"]],
   ["Baruch", 71, "baruch", "", 6, ["Bar"]],
@@ -120,10 +120,32 @@ function bookAlt(entries) {
   }).join("|");
 }
 
-const BOOK_ALT = bookAlt(BOOKS);
+// 3Ki / 4Ki are Septuagint Kingdoms labels. They are matched everywhere so a
+// citation cannot split, and they resolve to Kings only inside a lexicon section.
+const LEXICON_ONLY_ABBREVS = ["3Ki", "3 Ki", "III Ki", "4Ki", "4 Ki", "IV Ki"];
+const BOOK_ALT = bookAlt(BOOKS.concat(LEXICON_ONLY_ABBREVS.map((abbr) => [abbr, 0, "", "", 0, []])));
 // 1/2/3/4 Samuel, Corinthians, John, Maccabees, and the rest. Their names start
 // with a number, so "and 1 Cor 13" must not be read as verse 1 of the previous ref.
 const NUMBERED_BOOK_ALT = bookAlt(BOOKS.filter(([name]) => /^[1234]\s/.test(name)));
+// Abbott-Smith / TBESG lexicon citations use LXX Kingdoms numbering.
+const LXX_LEXICON_BOOKS = {
+  "1ki": "1 Samuel",
+  "1 ki": "1 Samuel",
+  "i ki": "1 Samuel",
+  "2ki": "2 Samuel",
+  "2 ki": "2 Samuel",
+  "ii ki": "2 Samuel",
+  "3ki": "1 Kings",
+  "3 ki": "1 Kings",
+  "iii ki": "1 Kings",
+  "4ki": "2 Kings",
+  "4 ki": "2 Kings",
+  "iv ki": "2 Kings",
+};
+const LEXICON_HEADING_RE = /^##(?!#)\s+Modern Lexicon\b.*(?:Abbott-Smith|TBESG)/i;
+const NEXT_H2_RE = /^##(?!#)\s+/;
+// "5Ki.1:1" or "5Ki 1:1": a numbered abbreviation, known or not.
+const NUMBERED_ABBREV_CITATION_RE = /^\d{1,2}[A-Za-z]{1,8}(?:\.\s*|\s+)\d{1,3}\s*[.:]\s*\d/;
 // Space after the book ("John 3:16", "Mat 8:8") or a dot with optional space
 // ("Mat.8:8", "Mat. 8:8"). A bare "Mat8:8" stays unmatched.
 const BOOK_CHAPTER_SEP = "(?:\\.\\s*|\\s+)";
@@ -145,6 +167,43 @@ function isAmbiguousLowercase(rawBook) {
 
 function lookupBook(rawBook) {
   return ALIAS_MAP.get(normKey(rawBook)) || null;
+}
+
+/** True when `index` sits under ## Modern Lexicon — Abbott-Smith / TBESG. */
+function inLexiconSection(fullText, index) {
+  const before = String(fullText || "").slice(0, Math.max(0, index));
+  const lines = before.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (LEXICON_HEADING_RE.test(line)) return true;
+    if (NEXT_H2_RE.test(line)) return false;
+  }
+  return false;
+}
+
+/**
+ * Resolve a matched book token. Inside a lexicon section, 1Ki–4Ki follow
+ * Septuagint Kingdoms numbering. Outside it, 1Ki and 2Ki stay 1–2 Kings,
+ * and 3Ki / 4Ki stay unresolved.
+ */
+function resolveBookAlias(rawBook, fullText, index) {
+  const key = normKey(rawBook);
+  if (inLexiconSection(fullText, index) && LXX_LEXICON_BOOKS[key]) {
+    return lookupBook(LXX_LEXICON_BOOKS[key]);
+  }
+  return lookupBook(rawBook);
+}
+
+function startsWithNumberedAbbrevCitation(text) {
+  return NUMBERED_ABBREV_CITATION_RE.test(text);
+}
+
+/** Chapter:verse glued to an abbreviation, such as 3Ki.16:31 or Jdth.12:7. */
+function gluedAbbrevBefore(text, index) {
+  const before = String(text || "").slice(0, index);
+  if (/\d{1,2}[A-Za-z]{1,8}\.?\s*$/.test(before)) return true;
+  const glued = before.match(/([A-Za-z]{2,8})\.$/);
+  return !!(glued && !lookupBook(glued[1]));
 }
 
 
@@ -194,7 +253,7 @@ const BOOK_NAME_RE = new RegExp("^(?:" + BOOK_ALT + ")\\.?(?![\\w])", "i");
 const SPACE_CHAPTER_RE = /^\s+(?=\d{1,3}\s*[.:]\s*\d)/;
 
 function startsWithBookName(text) {
-  return BOOK_NAME_RE.test(text);
+  return BOOK_NAME_RE.test(text) || startsWithNumberedAbbrevCitation(text);
 }
 
 // Whole chapter of a numbered book, with no verse and no "; 4" chapter list.
@@ -333,20 +392,38 @@ function pushNamedRef(out, text, book, rawBook, index, end, ranges, version) {
   });
 }
 
-function parseNamedReferences(text) {
+function blockUnresolvedCitation(text, match, occupied, blocked) {
+  const dummy = { maxCh: 999 };
+  const chapter = Number(match[2]) || 1;
+  const tail = parseContinuationTail(text, match.index + match[0].length, dummy, chapter, { spaceChapter: true });
+  const end = tail.end;
+  occupied.push({ start: match.index, end });
+  if (blocked) blocked.push({ index: match.index, length: Math.max(0, end - match.index) });
+}
+
+function parseNamedReferences(text, opts) {
   const out = [];
   if (!text) return out;
+  const preceding = (opts && opts.precedingText) || "";
+  const blocked = opts && opts.blocked;
   const occupied = [];
   function overlaps(a, b) {
     return a < b.end && b.start < (a + 1);
   }
+  function fullIndex(localIndex) {
+    return preceding.length + localIndex;
+  }
+  const context = preceding + text;
 
   CORE_RE.lastIndex = 0;
   let m;
   while ((m = CORE_RE.exec(text))) {
-    const book = lookupBook(m[1]);
-    if (!book) continue;
     if (isAmbiguousLowercase(m[1])) continue;
+    const book = resolveBookAlias(m[1], context, fullIndex(m.index));
+    if (!book) {
+      blockUnresolvedCitation(text, m, occupied, blocked);
+      continue;
+    }
     const chapter = Number(m[2]);
     const verseStart = Number(m[3]);
     const ranges = [];
@@ -363,9 +440,9 @@ function parseNamedReferences(text) {
 
   BARE_CHAPTERS_RE.lastIndex = 0;
   while ((m = BARE_CHAPTERS_RE.exec(text))) {
-    const book = lookupBook(m[1]);
-    if (!book) continue;
     if (isAmbiguousLowercase(m[1])) continue;
+    const book = resolveBookAlias(m[1], context, fullIndex(m.index));
+    if (!book) continue;
     const startCh = Number(m[2]);
     if (startCh < 1 || startCh > book.maxCh) continue;
     // skip if this book+chapter is already inside a core match (shouldn't be, no colon)
@@ -380,9 +457,9 @@ function parseNamedReferences(text) {
 
   NUMBERED_BOOK_CHAPTER_RE.lastIndex = 0;
   while ((m = NUMBERED_BOOK_CHAPTER_RE.exec(text))) {
-    const book = lookupBook(m[1]);
-    if (!book) continue;
     if (isAmbiguousLowercase(m[1])) continue;
+    const book = resolveBookAlias(m[1], context, fullIndex(m.index));
+    if (!book) continue;
     const chapter = Number(m[2]);
     if (chapter < 1 || chapter > book.maxCh) continue;
     const matchEnd = m.index + m[0].length;
@@ -399,6 +476,18 @@ function parseNamedReferences(text) {
     if (occupied.some((o) => m.index < o.end && end > o.start)) continue;
     occupied.push({ start: m.index, end });
     pushNamedRef(out, text, book, m[1], m.index, end, [wholeChapter(chapter)], version);
+  }
+
+  // Unknown numbered abbreviations such as 5Ki.1:1 are not in BOOK_ALT.
+  // Occupy them so a comma cannot turn the leading digit into a verse.
+  const unknownNumbered = /(?<![\w])\d{1,2}[A-Za-z]{1,8}(?:\.\s*|\s+)\d{1,3}\s*[.:]\s*\d{1,3}(?:\s*[-–—]\s*(?:(?:\d{1,3})\s*[.:]\s*)?(?:\d{1,3}))?/g;
+  while ((m = unknownNumbered.exec(text))) {
+    const matchEnd = m.index + m[0].length;
+    if (occupied.some((o) => m.index < o.end && matchEnd > o.start)) continue;
+    const token = m[0].match(/^\d{1,2}\s*[A-Za-z]{1,8}/);
+    if (token && resolveBookAlias(token[0], context, fullIndex(m.index))) continue;
+    const fake = { index: m.index, 0: m[0], 2: (m[0].match(/(\d{1,3})\s*[.:]/) || [])[1] };
+    blockUnresolvedCitation(text, fake, occupied, blocked);
   }
 
   out.sort((a, b) => a.index - b.index);
@@ -553,7 +642,11 @@ function buildResolved(book, index, length, raw, ranges, version) {
  *  - Times (3:16 PM) and section numbers (§4.3, or dotted 4.1) are not linked.
  */
 function parseReferences(text, opts) {
-  const named = parseNamedReferences(text || "");
+  const blocked = [];
+  const named = parseNamedReferences(text || "", {
+    precedingText: (opts && opts.precedingText) || "",
+    blocked,
+  });
   if (!opts) return named;
 
   const preceding = opts.precedingText || "";
@@ -592,8 +685,10 @@ function parseReferences(text, opts) {
   let m;
   while ((m = BOOKLESS_RE.exec(text))) {
     if (isInsideNamed(named, m.index, m[0].length)) continue;
+    if (blocked.some((b) => m.index >= b.index && m.index < b.index + b.length)) continue;
     // leading char: skip §4:3 or word-internal
     if (m.index > 0 && /[A-Za-z0-9]/.test(text[m.index - 1])) continue;
+    if (gluedAbbrevBefore(text, m.index)) continue;
     const ctx = resolveBookAndChapter(offset + m.index, false);
     if (!ctx.book) continue;
     const ranges = [];
@@ -612,6 +707,7 @@ function parseReferences(text, opts) {
   VERSE_FORM_RE.lastIndex = 0;
   while ((m = VERSE_FORM_RE.exec(text))) {
     if (isInsideNamed(named, m.index, m[0].length)) continue;
+    if (blocked.some((b) => m.index >= b.index && m.index < b.index + b.length)) continue;
     if (out.some((r) => m.index >= r.index && m.index < r.index + r.length)) continue;
     const ctx = resolveBookAndChapter(offset + m.index, true);
     if (!ctx.book || !ctx.chapter) continue;
@@ -937,6 +1033,8 @@ const core = {
   inferBookFromToken,
   parseContinuationTail,
   lookupBook,
+  inLexiconSection,
+  resolveBookAlias,
   chapterPath,
   blbUrl,
   extractVerses,

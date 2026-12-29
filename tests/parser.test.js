@@ -542,6 +542,84 @@ check("primary book still beats a STEP cross-reference", () => {
   assert.strictEqual(refs[1].book, "James");
 });
 
+const LEXICON_HEADING = "## Modern Lexicon — Abbott-Smith / TBESG\n";
+
+function parseLexicon(text, extraPreceding) {
+  return parse(text, {
+    precedingText: LEXICON_HEADING + (extraPreceding || ""),
+  });
+}
+
+check("lexicon sections use Septuagint Kingdoms numbering", () => {
+  const samples = [
+    ["[but in LXX (Lev.26:30, Num.14:29, 32-33, 1Ki.17:46, Isa.66:24*)", [
+      ["Lev.26:30", "Leviticus", [verse(26, 30)]],
+      ["Num.14:29, 32-33", "Numbers", [verse(14, 29), verse(14, 32, 33)]],
+      ["1Ki.17:46", "1 Samuel", [verse(17, 46)]],
+      ["Isa.66:24", "Isaiah", [verse(66, 24)]],
+    ]],
+    ["Jezebel (3Ki.16:31, al.)", [
+      ["3Ki.16:31", "1 Kings", [verse(16, 31)]],
+    ]],
+    ["3Ki.19:13 19:19, 4Ki.2:8 2:13-14", [
+      ["3Ki.19:13 19:19", "1 Kings", [verse(19, 13), verse(19, 19)]],
+      ["4Ki.2:8 2:13-14", "2 Kings", [verse(2, 8), verse(2, 13, 14)]],
+    ]],
+    ["Jdth.9:2, 4 13:16", [
+      ["Jdth.9:2, 4 13:16", "Judith", [verse(9, 2), verse(9, 4), verse(13, 16)]],
+    ]],
+    ["2Ki.7:23, 3Ki.16:31 16:32, 4Ki.5:14, Jdth.12:7", [
+      ["2Ki.7:23", "2 Samuel", [verse(7, 23)]],
+      ["3Ki.16:31 16:32", "1 Kings", [verse(16, 31), verse(16, 32)]],
+      ["4Ki.5:14", "2 Kings", [verse(5, 14)]],
+      ["Jdth.12:7", "Judith", [verse(12, 7)]],
+    ]],
+  ];
+  for (const [text, expected] of samples) {
+    const refs = parseLexicon(text);
+    assert.deepStrictEqual(refs.map((r) => r.raw), expected.map((e) => e[0]), describe(refs) + " :: " + text);
+    expected.forEach((item, i) => {
+      assert.strictEqual(refs[i].book, item[1], describe(refs) + " :: " + text);
+      assert.deepStrictEqual(refs[i].ranges, item[2], describe(refs) + " :: " + text);
+    });
+  }
+  assert.strictEqual(core.formatReferenceHeading(parseLexicon("1Ki.17:46")[0]), "1 Samuel 17:46");
+  assert.strictEqual(core.formatReferenceHeading(parseLexicon("3Ki.16:31")[0]), "1 Kings 16:31");
+  assert.strictEqual(core.inLexiconSection(LEXICON_HEADING + "### Sense\n1Ki.17:46", LEXICON_HEADING.length + 10), true);
+});
+
+check("ordinary notes keep Protestant 1Ki/2Ki and do not split unknown numbered abbreviations", () => {
+  const kings = parse("1Ki.17:46 and 2Ki.7:23 and 1 Kings 17:46");
+  assert.deepStrictEqual(kings.map((r) => r.book), ["1 Kings", "2 Kings", "1 Kings"], describe(kings));
+
+  const afterSection = parse("1Ki.17:46", {
+    precedingText: LEXICON_HEADING + "lexicon line\n## Seen in\n",
+  });
+  assert.strictEqual(afterSection.length, 1, describe(afterSection));
+  assert.strictEqual(afterSection[0].book, "1 Kings");
+
+  assert.deepStrictEqual(parse("3Ki.16:31").map((r) => r.raw), []);
+  assert.deepStrictEqual(parse("4Ki.2:8").map((r) => r.raw), []);
+
+  const outside = parse("2Ki.7:23, 3Ki.16:31 16:32, 4Ki.5:14, Jdth.12:7");
+  assert.deepStrictEqual(outside.map((r) => r.raw), ["2Ki.7:23", "Jdth.12:7"], describe(outside));
+  assert.strictEqual(outside[0].book, "2 Kings");
+  assert.deepStrictEqual(outside[0].ranges, [verse(7, 23)]);
+  assert.strictEqual(outside[1].book, "Judith");
+
+  const unknown = parse("Mat.8:8, 5Ki.1:1 1:2, Luk.1:4");
+  assert.deepStrictEqual(unknown.map((r) => r.raw), ["Mat.8:8", "Luk.1:4"], describe(unknown));
+  assert.strictEqual(unknown[0].book, "Matthew");
+  assert.deepStrictEqual(unknown[0].ranges, [verse(8, 8)]);
+  assert.strictEqual(unknown[1].book, "Luke");
+
+  const seenIn = parse("Acts 20:4, Acts 21:29, 2 Timothy 4:20");
+  assert.deepStrictEqual(seenIn.map((r) => r.raw), ["Acts 20:4", "Acts 21:29", "2 Timothy 4:20"], describe(seenIn));
+
+  const comma = parse("1Co.14:9, 19 Heb.12:19");
+  assert.deepStrictEqual(comma.map((r) => r.raw), ["1Co.14:9, 19", "Heb.12:19"], describe(comma));
+});
+
 check("manifest version", () => {
   const manifest = require(path.join(__dirname, "..", "manifest.json"));
   assert.strictEqual(manifest.version, "1.3.0");
