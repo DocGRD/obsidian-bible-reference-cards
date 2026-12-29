@@ -400,9 +400,151 @@ check("card heading uses the resolved book, chapter, and verses", () => {
   ], describe(verseForm));
 });
 
-check("manifest patch version", () => {
+check("STEPBible dotted citations from Greek lexicon notes", () => {
+  const samples = [
+    [" **Trophimus**: Act.20:4 21:29, 2Ti.4:20.†", [
+      ["Act.20:4 21:29", "Acts", [verse(20, 4), verse(21, 29)]],
+      ["2Ti.4:20", "2 Timothy", [verse(4, 20)]],
+    ]],
+    ["__1. **a word**, ...: Mat.8:8, Luk.7:7, 1Co.14:9, 19 Heb.12:19, al.", [
+      ["Mat.8:8", "Matthew", [verse(8, 8)]],
+      ["Luk.7:7", "Luke", [verse(7, 7)]],
+      ["1Co.14:9, 19", "1 Corinthians", [verse(14, 9), verse(14, 19)]],
+      ["Heb.12:19", "Hebrews", [verse(12, 19)]],
+    ]],
+    [" __2. **a saying, statement, declaration**: Mat.19:22 (T om.), Mrk.5:36 7:29, Luk.1:29, Jhn.2:22 6:60, Act.7:29, al.; with genitive attrib., Act.13:15, Rom.9:9, Heb.7:28, al.", [
+      ["Mat.19:22", "Matthew", [verse(19, 22)]],
+      ["Mrk.5:36 7:29", "Mark", [verse(5, 36), verse(7, 29)]],
+      ["Luk.1:29", "Luke", [verse(1, 29)]],
+      ["Jhn.2:22 6:60", "John", [verse(2, 22), verse(6, 60)]],
+      ["Act.7:29", "Acts", [verse(7, 29)]],
+      ["Act.13:15", "Acts", [verse(13, 15)]],
+      ["Rom.9:9", "Romans", [verse(9, 9)]],
+      ["Heb.7:28", "Hebrews", [verse(7, 28)]],
+    ]],
+    [" esp. of Christian doctrine: Mat.13:20-23, Mrk.4:14-20 8:32, Luk.1:2, ... 1Co.14:36, I Jhn.1:10, Rev.6:9, al.", [
+      ["Mat.13:20-23", "Matthew", [verse(13, 20, 23)]],
+      ["Mrk.4:14-20 8:32", "Mark", [verse(4, 14, 20), verse(8, 32)]],
+      ["Luk.1:2", "Luke", [verse(1, 2)]],
+      ["1Co.14:36", "1 Corinthians", [verse(14, 36)]],
+      ["I Jhn.1:10", "1 John", [verse(1, 10)]],
+      ["Rev.6:9", "Revelation", [verse(6, 9)]],
+    ]],
+    [" (b) **reckoning**: Php.4:15, 17; ... Mat.18:23 25:19; ...", [
+      ["Php.4:15, 17", "Philippians", [verse(4, 15), verse(4, 17)]],
+      ["Mat.18:23 25:19", "Matthew", [verse(18, 23), verse(25, 19)]],
+    ]],
+    [" pl. (1Ma.7:33, al.), Luk.1:4.", [
+      ["1Ma.7:33", "1 Maccabees", [verse(7, 33)]],
+      ["Luk.1:4", "Luke", [verse(1, 4)]],
+    ]],
+    [" III. ὁ λ., the Divine **Word** or **Logos**: Jhn.1:1, 14; τ. ζωῆς, 1Jn.1:1; ... Rev.19:13", [
+      ["Jhn.1:1, 14", "John", [verse(1, 1), verse(1, 14)]],
+      ["1Jn.1:1", "1 John", [verse(1, 1)]],
+      ["Rev.19:13", "Revelation", [verse(19, 13)]],
+    ]],
+  ];
+  for (const [text, expected] of samples) {
+    const refs = parse(text);
+    assert.deepStrictEqual(refs.map((r) => r.raw), expected.map((e) => e[0]), describe(refs) + " :: " + text);
+    expected.forEach((item, i) => {
+      assert.strictEqual(refs[i].book, item[1], describe(refs) + " :: " + text);
+      assert.deepStrictEqual(refs[i].ranges, item[2], describe(refs) + " :: " + text);
+      assert.strictEqual(text.slice(refs[i].index, refs[i].index + refs[i].length), item[0]);
+    });
+  }
+});
+
+check("STEP and OSIS abbreviations, Roman I Jhn, and spaced dotted forms", () => {
+  const cases = [
+    ["Mat.8:8", "Matthew", [verse(8, 8)]],
+    ["Mrk.5:36", "Mark", [verse(5, 36)]],
+    ["Luk.7:7", "Luke", [verse(7, 7)]],
+    ["Jhn.2:22", "John", [verse(2, 22)]],
+    ["Act.20:4", "Acts", [verse(20, 4)]],
+    ["1Co.14:9", "1 Corinthians", [verse(14, 9)]],
+    ["2Co.5:17", "2 Corinthians", [verse(5, 17)]],
+    ["Php.4:15", "Philippians", [verse(4, 15)]],
+    ["1Ti.4:12", "1 Timothy", [verse(4, 12)]],
+    ["2Ti.4:20", "2 Timothy", [verse(4, 20)]],
+    ["1Pe.2:9", "1 Peter", [verse(2, 9)]],
+    ["1Jn.1:1", "1 John", [verse(1, 1)]],
+    ["1Jo.1:5", "1 John", [verse(1, 5)]],
+    ["1John.1:1", "1 John", [verse(1, 1)]],
+    ["I Jhn.1:10", "1 John", [verse(1, 10)]],
+    ["I Jhn 1:10", "1 John", [verse(1, 10)]],
+    ["Psa.23:1", "Psalms", [verse(23, 1)]],
+    ["Pro.3:5", "Proverbs", [verse(3, 5)]],
+    ["Eze.36:26", "Ezekiel", [verse(36, 26)]],
+    ["Ezk.36:26", "Ezekiel", [verse(36, 26)]],
+    ["Deu.6:4", "Deuteronomy", [verse(6, 4)]],
+    ["Jol.2:28", "Joel", [verse(2, 28)]],
+    ["Nam.1:1", "Nahum", [verse(1, 1)]],
+    ["Rut.1:16", "Ruth", [verse(1, 16)]],
+    ["Mat. 8:8", "Matthew", [verse(8, 8)]],
+    ["Mat 8:8", "Matthew", [verse(8, 8)]],
+    ["Sir.42:14", "Sirach", [verse(42, 14)]],
+    ["Wis.6:18", "Wisdom", [verse(6, 18)]],
+    ["2Ma.7:20", "2 Maccabees", [verse(7, 20)]],
+    ["3Ma.5:44", "3 Maccabees", [verse(5, 44)]],
+    ["Tob.12:13", "Tobit", [verse(12, 13)]],
+  ];
+  for (const [text, book, ranges] of cases) {
+    const refs = parse(text);
+    assert.strictEqual(refs.length, 1, describe(refs) + " :: " + text);
+    assert.strictEqual(refs[0].book, book, describe(refs) + " :: " + text);
+    assert.deepStrictEqual(refs[0].ranges, ranges, describe(refs) + " :: " + text);
+  }
+  assert.strictEqual(core.lookupBook("I Jhn").name, "1 John");
+  assert.strictEqual(core.lookupBook("Sir").blb, "");
+  assert.ok(core.lookupBook("John").blb);
+});
+
+check("STEP citations do not swallow the next book or invent false positives", () => {
+  const seenIn = parse("Acts 20:4, Acts 21:29, 2 Timothy 4:20");
+  assert.deepStrictEqual(seenIn.map((r) => r.raw), ["Acts 20:4", "Acts 21:29", "2 Timothy 4:20"], describe(seenIn));
+
+  const nextBook = parse("Act.20:4 2Ti.4:20");
+  assert.deepStrictEqual(nextBook.map((r) => r.raw), ["Act.20:4", "2Ti.4:20"], describe(nextBook));
+  assert.strictEqual(nextBook[1].book, "2 Timothy");
+
+  const numbered = parse("Mat.8:8, 1Co.14:9");
+  assert.deepStrictEqual(numbered.map((r) => r.raw), ["Mat.8:8", "1Co.14:9"], describe(numbered));
+  assert.strictEqual(numbered[1].book, "1 Corinthians");
+
+  assert.deepStrictEqual(parse("G5161").map((r) => r.raw), []);
+  assert.deepStrictEqual(parse("Strong G3056 and G26").map((r) => r.raw), []);
+  assert.deepStrictEqual(parse("Meet at 3:16 PM").map((r) => r.raw), []);
+  assert.deepStrictEqual(parse("Mat8:8").map((r) => r.raw), []);
+  assert.deepStrictEqual(parse("see section 4.1 and item 19").map((r) => r.raw), []);
+  assert.deepStrictEqual(parse("λόγος in Jhn.1:1").map((r) => r.raw), ["Jhn.1:1"]);
+  assert.deepStrictEqual(parse("man.1:1 and bar.2:2").map((r) => r.raw), []);
+});
+
+check("STEP card headings use the resolved book, chapter, and verse", () => {
+  const refs = parse("Act.20:4 21:29, 2Ti.4:20");
+  assert.strictEqual(core.formatReferenceHeading(refs[0]), "Acts 20:4; Acts 21:29");
+  assert.strictEqual(core.formatReferenceHeading(refs[1]), "2 Timothy 4:20");
+  assert.strictEqual(core.formatReferenceHeading(parse("I Jhn.1:10")[0]), "1 John 1:10");
+  assert.strictEqual(core.formatReferenceHeading(parse("Sir.42:14")[0]), "Sirach 42:14");
+  assert.strictEqual(core.formatReferenceHeading(parse("Php.4:15, 17")[0]), "Philippians 4:15; Philippians 4:17");
+  assert.strictEqual(core.formatReferenceHeading(parse("Mat.13:20-23")[0]), "Matthew 13:20-23");
+});
+
+check("primary book still beats a STEP cross-reference", () => {
+  const james = core.inferPrimaryBook("bible-commentary/James/james-001.md", "");
+  const refs = parse("Rom.5:3 is a cross reference, then 1:17.", {
+    precedingText: "",
+    primaryBook: james.book,
+    primaryChapter: james.chapter,
+  });
+  assert.deepStrictEqual(refs.map((r) => r.raw), ["Rom.5:3", "1:17"], describe(refs));
+  assert.strictEqual(refs[1].book, "James");
+});
+
+check("manifest version", () => {
   const manifest = require(path.join(__dirname, "..", "manifest.json"));
-  assert.strictEqual(manifest.version, "1.2.2");
+  assert.strictEqual(manifest.version, "1.3.0");
 });
 
 if (process.exitCode) {
