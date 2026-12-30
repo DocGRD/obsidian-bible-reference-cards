@@ -1,6 +1,11 @@
 "use strict";
 
-/** 66 books: name, number, vault slug, Blue Letter Bible code, chapter count, aliases. */
+/**
+ * Protestant canon plus the Apocrypha/LXX books that appear in STEPBible
+ * lexicon citations. Tuple: name, number, vault slug, Blue Letter Bible code
+ * (empty when BLB has no passage page), chapter count, aliases.
+ * STEP/OSIS forms such as Mat, Jhn, 1Co, Jol, Nam, and I Jhn are included.
+ */
 const BOOKS = [
   ["Genesis", 1, "genesis", "gen", 50, ["Gen", "Gn", "Ge"]],
   ["Exodus", 2, "exodus", "exo", 40, ["Exod", "Exo", "Ex"]],
@@ -9,13 +14,13 @@ const BOOKS = [
   ["Deuteronomy", 5, "deuteronomy", "deu", 34, ["Deut", "Deu", "Dt", "De"]],
   ["Joshua", 6, "joshua", "jos", 24, ["Josh", "Jos", "Jsh"]],
   ["Judges", 7, "judges", "jdg", 21, ["Judg", "Jdg", "Jdgs", "Jgs"]],
-  ["Ruth", 8, "ruth", "rth", 4, ["Rth", "Ru", "Rt"]],
-  ["1 Samuel", 9, "1-samuel", "1sa", 31, ["1 Sam", "1Sam", "1 Sa", "1Sa", "1 Sm", "1Sm", "I Samuel", "I Sam", "1st Samuel"]],
-  ["2 Samuel", 10, "2-samuel", "2sa", 24, ["2 Sam", "2Sam", "2 Sa", "2Sa", "2 Sm", "2Sm", "II Samuel", "II Sam", "2nd Samuel"]],
-  ["1 Kings", 11, "1-kings", "1ki", 22, ["1 Kgs", "1Kgs", "1 Ki", "1Ki", "1 Kin", "1Kin", "I Kings", "I Kgs", "1st Kings"]],
-  ["2 Kings", 12, "2-kings", "2ki", 25, ["2 Kgs", "2Kgs", "2 Ki", "2Ki", "2 Kin", "2Kin", "II Kings", "II Kgs", "2nd Kings"]],
-  ["1 Chronicles", 13, "1-chronicles", "1ch", 29, ["1 Chron", "1Chron", "1 Chr", "1Chr", "1 Ch", "1Ch", "I Chronicles", "I Chron", "1st Chronicles"]],
-  ["2 Chronicles", 14, "2-chronicles", "2ch", 36, ["2 Chron", "2Chron", "2 Chr", "2Chr", "2 Ch", "2Ch", "II Chronicles", "II Chron", "2nd Chronicles"]],
+  ["Ruth", 8, "ruth", "rth", 4, ["Rth", "Rut", "Ru", "Rt"]],
+  ["1 Samuel", 9, "1-samuel", "1sa", 31, ["1 Sam", "1Sam", "1 Sa", "1Sa", "1 Sm", "1Sm", "I Samuel", "I Sam", "I Sa", "1st Samuel"]],
+  ["2 Samuel", 10, "2-samuel", "2sa", 24, ["2 Sam", "2Sam", "2 Sa", "2Sa", "2 Sm", "2Sm", "II Samuel", "II Sam", "II Sa", "2nd Samuel"]],
+  ["1 Kings", 11, "1-kings", "1ki", 22, ["1 Kgs", "1Kgs", "1 Ki", "1Ki", "1 Kin", "1Kin", "I Kings", "I Kgs", "I Ki", "1st Kings"]],
+  ["2 Kings", 12, "2-kings", "2ki", 25, ["2 Kgs", "2Kgs", "2 Ki", "2Ki", "2 Kin", "2Kin", "II Kings", "II Kgs", "II Ki", "2nd Kings"]],
+  ["1 Chronicles", 13, "1-chronicles", "1ch", 29, ["1 Chron", "1Chron", "1 Chr", "1Chr", "1 Ch", "1Ch", "I Chronicles", "I Chron", "I Ch", "1st Chronicles"]],
+  ["2 Chronicles", 14, "2-chronicles", "2ch", 36, ["2 Chron", "2Chron", "2 Chr", "2Chr", "2 Ch", "2Ch", "II Chronicles", "II Chron", "II Ch", "2nd Chronicles"]],
   ["Ezra", 15, "ezra", "ezr", 10, ["Ezr"]],
   ["Nehemiah", 16, "nehemiah", "neh", 13, ["Neh", "Ne"]],
   ["Esther", 17, "esther", "est", 10, ["Esth", "Est", "Es"]],
@@ -30,12 +35,12 @@ const BOOKS = [
   ["Ezekiel", 26, "ezekiel", "eze", 48, ["Ezek", "Eze", "Ezk"]],
   ["Daniel", 27, "daniel", "dan", 12, ["Dan", "Da", "Dn"]],
   ["Hosea", 28, "hosea", "hos", 14, ["Hos", "Ho"]],
-  ["Joel", 29, "joel", "joe", 3, ["Joe", "Jl"]],
+  ["Joel", 29, "joel", "joe", 3, ["Joel", "Joe", "Jol", "Jl"]],
   ["Amos", 30, "amos", "amo", 9, ["Amo", "Am"]],
   ["Obadiah", 31, "obadiah", "oba", 1, ["Obad", "Oba", "Ob"]],
   ["Jonah", 32, "jonah", "jon", 4, ["Jon", "Jnh"]],
   ["Micah", 33, "micah", "mic", 7, ["Mic", "Mc"]],
-  ["Nahum", 34, "nahum", "nah", 3, ["Nah", "Na"]],
+  ["Nahum", 34, "nahum", "nah", 3, ["Nah", "Nam", "Na"]],
   ["Habakkuk", 35, "habakkuk", "hab", 3, ["Hab", "Hb"]],
   ["Zephaniah", 36, "zephaniah", "zep", 3, ["Zeph", "Zep", "Zp"]],
   ["Haggai", 37, "haggai", "hag", 2, ["Hag", "Hg"]],
@@ -47,27 +52,39 @@ const BOOKS = [
   ["John", 43, "john", "jhn", 21, ["Jhn", "Jn", "Joh"]],
   ["Acts", 44, "acts", "act", 28, ["Act", "Ac"]],
   ["Romans", 45, "romans", "rom", 16, ["Rom", "Ro", "Rm"]],
-  ["1 Corinthians", 46, "1-corinthians", "1co", 16, ["1 Cor", "1Cor", "1 Co", "1Co", "I Corinthians", "I Cor", "1st Corinthians"]],
-  ["2 Corinthians", 47, "2-corinthians", "2co", 13, ["2 Cor", "2Cor", "2 Co", "2Co", "II Corinthians", "II Cor", "2nd Corinthians"]],
+  ["1 Corinthians", 46, "1-corinthians", "1co", 16, ["1 Cor", "1Cor", "1 Co", "1Co", "I Corinthians", "I Cor", "I Co", "1st Corinthians"]],
+  ["2 Corinthians", 47, "2-corinthians", "2co", 13, ["2 Cor", "2Cor", "2 Co", "2Co", "II Corinthians", "II Cor", "II Co", "2nd Corinthians"]],
   ["Galatians", 48, "galatians", "gal", 6, ["Gal", "Ga"]],
   ["Ephesians", 49, "ephesians", "eph", 6, ["Eph"]],
   ["Philippians", 50, "philippians", "phl", 4, ["Phil", "Php", "Pp"]],
   ["Colossians", 51, "colossians", "col", 4, ["Col"]],
-  ["1 Thessalonians", 52, "1-thessalonians", "1th", 5, ["1 Thess", "1Thess", "1 Thes", "1Thes", "1 Th", "1Th", "I Thessalonians", "I Thess", "1st Thessalonians"]],
-  ["2 Thessalonians", 53, "2-thessalonians", "2th", 3, ["2 Thess", "2Thess", "2 Thes", "2Thes", "2 Th", "2Th", "II Thessalonians", "II Thess", "2nd Thessalonians"]],
-  ["1 Timothy", 54, "1-timothy", "1ti", 6, ["1 Tim", "1Tim", "1 Ti", "1Ti", "1 Tm", "1Tm", "I Timothy", "I Tim", "1st Timothy"]],
-  ["2 Timothy", 55, "2-timothy", "2ti", 4, ["2 Tim", "2Tim", "2 Ti", "2Ti", "2 Tm", "2Tm", "II Timothy", "II Tim", "2nd Timothy"]],
+  ["1 Thessalonians", 52, "1-thessalonians", "1th", 5, ["1 Thess", "1Thess", "1 Thes", "1Thes", "1 Th", "1Th", "I Thessalonians", "I Thess", "I Th", "1st Thessalonians"]],
+  ["2 Thessalonians", 53, "2-thessalonians", "2th", 3, ["2 Thess", "2Thess", "2 Thes", "2Thes", "2 Th", "2Th", "II Thessalonians", "II Thess", "II Th", "2nd Thessalonians"]],
+  ["1 Timothy", 54, "1-timothy", "1ti", 6, ["1 Tim", "1Tim", "1 Ti", "1Ti", "1 Tm", "1Tm", "I Timothy", "I Tim", "I Ti", "1st Timothy"]],
+  ["2 Timothy", 55, "2-timothy", "2ti", 4, ["2 Tim", "2Tim", "2 Ti", "2Ti", "2 Tm", "2Tm", "II Timothy", "II Tim", "II Ti", "2nd Timothy"]],
   ["Titus", 56, "titus", "tit", 3, ["Tit", "Ti"]],
   ["Philemon", 57, "philemon", "phm", 1, ["Phlm", "Phm", "Philem"]],
   ["Hebrews", 58, "hebrews", "heb", 13, ["Heb"]],
   ["James", 59, "james", "jas", 5, ["Jas", "Jam", "Jm"]],
-  ["1 Peter", 60, "1-peter", "1pe", 5, ["1 Pet", "1Pet", "1 Pe", "1Pe", "1 Pt", "1Pt", "I Peter", "I Pet", "1st Peter"]],
-  ["2 Peter", 61, "2-peter", "2pe", 3, ["2 Pet", "2Pet", "2 Pe", "2Pe", "2 Pt", "2Pt", "II Peter", "II Pet", "2nd Peter"]],
-  ["1 John", 62, "1-john", "1jo", 5, ["1 Jn", "1Jn", "1 Jhn", "1Jhn", "1 Joh", "1Joh", "I John", "I Jn", "1st John"]],
-  ["2 John", 63, "2-john", "2jo", 1, ["2 Jn", "2Jn", "2 Jhn", "2Jhn", "2 Joh", "2Joh", "II John", "II Jn", "2nd John"]],
-  ["3 John", 64, "3-john", "3jo", 1, ["3 Jn", "3Jn", "3 Jhn", "3Jhn", "3 Joh", "3Joh", "III John", "III Jn", "3rd John"]],
+  ["1 Peter", 60, "1-peter", "1pe", 5, ["1 Pet", "1Pet", "1 Pe", "1Pe", "1 Pt", "1Pt", "I Peter", "I Pet", "I Pe", "1st Peter"]],
+  ["2 Peter", 61, "2-peter", "2pe", 3, ["2 Pet", "2Pet", "2 Pe", "2Pe", "2 Pt", "2Pt", "II Peter", "II Pet", "II Pe", "2nd Peter"]],
+  ["1 John", 62, "1-john", "1jo", 5, ["1 John", "1John", "1 Jn", "1Jn", "1 Jo", "1Jo", "1 Jhn", "1Jhn", "1 Joh", "1Joh", "I John", "I Jn", "I Jo", "I Jhn", "1st John"]],
+  ["2 John", 63, "2-john", "2jo", 1, ["2 John", "2John", "2 Jn", "2Jn", "2 Jo", "2Jo", "2 Jhn", "2Jhn", "2 Joh", "2Joh", "II John", "II Jn", "II Jo", "II Jhn", "2nd John"]],
+  ["3 John", 64, "3-john", "3jo", 1, ["3 John", "3John", "3 Jn", "3Jn", "3 Jo", "3Jo", "3 Jhn", "3Jhn", "3 Joh", "3Joh", "III John", "III Jn", "III Jo", "III Jhn", "3rd John"]],
   ["Jude", 65, "jude", "jud", 1, ["Jud"]],
   ["Revelation", 66, "revelation", "rev", 22, ["Rev", "Re", "Rv", "Apocalypse", "Apoc"]],
+  ["Tobit", 67, "tobit", "", 14, ["Tob", "Tb"]],
+  ["Judith", 68, "judith", "", 16, ["Jdt", "Jdth", "Jth"]],
+  ["Wisdom", 69, "wisdom", "", 19, ["Wis", "Wisdom of Solomon", "Ws"]],
+  ["Sirach", 70, "sirach", "", 51, ["Sir", "Ecclesiasticus", "Ecclus"]],
+  ["Baruch", 71, "baruch", "", 6, ["Bar"]],
+  ["1 Maccabees", 72, "1-maccabees", "", 16, ["1 Macc", "1Macc", "1 Ma", "1Ma", "1 Mac", "1Mac", "I Maccabees", "I Macc", "I Ma"]],
+  ["2 Maccabees", 73, "2-maccabees", "", 15, ["2 Macc", "2Macc", "2 Ma", "2Ma", "2 Mac", "2Mac", "II Maccabees", "II Macc", "II Ma"]],
+  ["3 Maccabees", 74, "3-maccabees", "", 7, ["3 Macc", "3Macc", "3 Ma", "3Ma", "3 Mac", "3Mac", "III Maccabees", "III Macc", "III Ma"]],
+  ["4 Maccabees", 75, "4-maccabees", "", 18, ["4 Macc", "4Macc", "4 Ma", "4Ma", "4 Mac", "4Mac", "IV Maccabees", "IV Macc", "IV Ma"]],
+  ["1 Esdras", 76, "1-esdras", "", 9, ["1 Esd", "1Esd", "1 Es", "1Es", "I Esdras", "I Esd", "I Es"]],
+  ["2 Esdras", 77, "2-esdras", "", 16, ["2 Esd", "2Esd", "2 Es", "2Es", "II Esdras", "II Esd", "II Es"]],
+  ["Prayer of Manasseh", 78, "prayer-of-manasseh", "", 1, ["Prayer of Manasses", "Pr Man", "PrMan", "Man"]],
 ];
 
 const VERSIONS = [
@@ -103,10 +120,35 @@ function bookAlt(entries) {
   }).join("|");
 }
 
-const BOOK_ALT = bookAlt(BOOKS);
-// 1/2/3 Samuel, Corinthians, John, and the rest. Their names start with a
-// number, so "and 1 Cor 13" must not be read as verse 1 of the previous ref.
-const NUMBERED_BOOK_ALT = bookAlt(BOOKS.filter(([name]) => /^[123]\s/.test(name)));
+// 3Ki / 4Ki are Septuagint Kingdoms labels. They are matched everywhere so a
+// citation cannot split, and they resolve to Kings only inside a lexicon section.
+const LEXICON_ONLY_ABBREVS = ["3Ki", "3 Ki", "III Ki", "4Ki", "4 Ki", "IV Ki"];
+const BOOK_ALT = bookAlt(BOOKS.concat(LEXICON_ONLY_ABBREVS.map((abbr) => [abbr, 0, "", "", 0, []])));
+// 1/2/3/4 Samuel, Corinthians, John, Maccabees, and the rest. Their names start
+// with a number, so "and 1 Cor 13" must not be read as verse 1 of the previous ref.
+const NUMBERED_BOOK_ALT = bookAlt(BOOKS.filter(([name]) => /^[1234]\s/.test(name)));
+// Abbott-Smith / TBESG lexicon citations use LXX Kingdoms numbering.
+const LXX_LEXICON_BOOKS = {
+  "1ki": "1 Samuel",
+  "1 ki": "1 Samuel",
+  "i ki": "1 Samuel",
+  "2ki": "2 Samuel",
+  "2 ki": "2 Samuel",
+  "ii ki": "2 Samuel",
+  "3ki": "1 Kings",
+  "3 ki": "1 Kings",
+  "iii ki": "1 Kings",
+  "4ki": "2 Kings",
+  "4 ki": "2 Kings",
+  "iv ki": "2 Kings",
+};
+const LEXICON_HEADING_RE = /^##(?!#)\s+Modern Lexicon\b.*(?:Abbott-Smith|TBESG)/i;
+const NEXT_H2_RE = /^##(?!#)\s+/;
+// "5Ki.1:1" or "5Ki 1:1": a numbered abbreviation, known or not.
+const NUMBERED_ABBREV_CITATION_RE = /^\d{1,2}[A-Za-z]{1,8}(?:\.\s*|\s+)\d{1,3}\s*[.:]\s*\d/;
+// Space after the book ("John 3:16", "Mat 8:8") or a dot with optional space
+// ("Mat.8:8", "Mat. 8:8"). A bare "Mat8:8" stays unmatched.
+const BOOK_CHAPTER_SEP = "(?:\\.\\s*|\\s+)";
 
 const VERSION_ALT = VERSIONS.slice().sort((a, b) => b.length - a.length).map(escapeRe).join("|");
 
@@ -114,7 +156,7 @@ const VERSION_ALT = VERSIONS.slice().sort((a, b) => b.length - a.length).map(esc
 const LOWER_STOP = new Set([
   "is", "am", "so", "no", "or", "an", "as", "be", "by", "do", "go", "if", "in",
   "at", "we", "us", "it", "on", "to", "he", "me", "my", "job", "la", "de", "le",
-  "re",
+  "re", "man", "bar",
 ]);
 
 function isAmbiguousLowercase(rawBook) {
@@ -127,6 +169,43 @@ function lookupBook(rawBook) {
   return ALIAS_MAP.get(normKey(rawBook)) || null;
 }
 
+/** True when `index` sits under ## Modern Lexicon — Abbott-Smith / TBESG. */
+function inLexiconSection(fullText, index) {
+  const before = String(fullText || "").slice(0, Math.max(0, index));
+  const lines = before.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (LEXICON_HEADING_RE.test(line)) return true;
+    if (NEXT_H2_RE.test(line)) return false;
+  }
+  return false;
+}
+
+/**
+ * Resolve a matched book token. Inside a lexicon section, 1Ki–4Ki follow
+ * Septuagint Kingdoms numbering. Outside it, 1Ki and 2Ki stay 1–2 Kings,
+ * and 3Ki / 4Ki stay unresolved.
+ */
+function resolveBookAlias(rawBook, fullText, index) {
+  const key = normKey(rawBook);
+  if (inLexiconSection(fullText, index) && LXX_LEXICON_BOOKS[key]) {
+    return lookupBook(LXX_LEXICON_BOOKS[key]);
+  }
+  return lookupBook(rawBook);
+}
+
+function startsWithNumberedAbbrevCitation(text) {
+  return NUMBERED_ABBREV_CITATION_RE.test(text);
+}
+
+/** Chapter:verse glued to an abbreviation, such as 3Ki.16:31 or Jdth.12:7. */
+function gluedAbbrevBefore(text, index) {
+  const before = String(text || "").slice(0, index);
+  if (/\d{1,2}[A-Za-z]{1,8}\.?\s*$/.test(before)) return true;
+  const glued = before.match(/([A-Za-z]{2,8})\.$/);
+  return !!(glued && !lookupBook(glued[1]));
+}
+
 
 // Named references use : or . between chapter and verse. A semicolon starts
 // a new segment (Gen 2:15-25; 3:16-19), not a cross-chapter dash.
@@ -135,8 +214,8 @@ function lookupBook(rawBook) {
 // are that book and chapter. A leading 1/2/3 would otherwise be eaten as a
 // continuation verse ("5:13-14 and 1" + leftover "Cor 13").
 const CORE_RE = new RegExp(
-  "(?<![\\w])(" + BOOK_ALT + ")\\.?" +
-  "\\s+" +
+  "(?<![\\w])(" + BOOK_ALT + ")" +
+  BOOK_CHAPTER_SEP +
   "(\\d{1,3})" +
   "\\s*[.:]\\s*" +
   "(\\d{1,3})" +
@@ -145,8 +224,8 @@ const CORE_RE = new RegExp(
 );
 
 const BARE_CHAPTERS_RE = new RegExp(
-  "(?<![\\w])(" + BOOK_ALT + ")\\.?" +
-  "\\s+" +
+  "(?<![\\w])(" + BOOK_ALT + ")" +
+  BOOK_CHAPTER_SEP +
   "(\\d{1,3})" +
   "(?=\\s*;\\s*\\d{1,3}(?!\\s*[.:]))",
   "gi"
@@ -169,16 +248,19 @@ const CONT_HEAD_RE = /^(?:[,;]|\s+and\s+|\s+or\s+|\s+cf\.?\s+)/i;
 // True when `text` begins with a book alias already known to the plugin
 // (full name, abbreviation, Roman numeral, or ordinal such as "1st").
 const BOOK_NAME_RE = new RegExp("^(?:" + BOOK_ALT + ")\\.?(?![\\w])", "i");
+// After a named citation, "Act.20:4 21:29" keeps the same book. A following
+// numbered book such as "2Ti.4:20" is not a chapter continuation.
+const SPACE_CHAPTER_RE = /^\s+(?=\d{1,3}\s*[.:]\s*\d)/;
 
 function startsWithBookName(text) {
-  return BOOK_NAME_RE.test(text);
+  return BOOK_NAME_RE.test(text) || startsWithNumberedAbbrevCitation(text);
 }
 
 // Whole chapter of a numbered book, with no verse and no "; 4" chapter list.
 // "1 Cor 13:4" stays with CORE_RE. "1 Cor 13; 14" stays with BARE_CHAPTERS_RE.
 const NUMBERED_BOOK_CHAPTER_RE = new RegExp(
-  "(?<![\\w])(" + NUMBERED_BOOK_ALT + ")\\.?" +
-  "\\s+" +
+  "(?<![\\w])(" + NUMBERED_BOOK_ALT + ")" +
+  BOOK_CHAPTER_SEP +
   "(\\d{1,3})" +
   "(?![\\w])" +
   "(?!\\s*[.:]\\s*\\d)" +
@@ -234,7 +316,8 @@ function addCoreRanges(ranges, book, chapter, verseStart, endChapterOrUndef, ver
  * "and 1 Cor 13" stops here so "1" is not taken as verse 1; the same goes for
  * "1st Corinthians", "2 John", and the other numbered-book aliases.
  */
-function parseContinuationTail(text, start, book, initialChapter) {
+function parseContinuationTail(text, start, book, initialChapter, opts) {
+  const allowSpaceChapter = !!(opts && opts.spaceChapter);
   const ranges = [];
   let i = start;
   let chapter = initialChapter;
@@ -242,8 +325,18 @@ function parseContinuationTail(text, start, book, initialChapter) {
   while (i < max) {
     const slice = text.slice(i);
     const head = CONT_HEAD_RE.exec(slice);
-    if (!head) break;
-    const sep = head[0];
+    let sep;
+    let spaceChapter = false;
+    if (head) {
+      sep = head[0];
+    } else if (allowSpaceChapter) {
+      const spaced = SPACE_CHAPTER_RE.exec(slice);
+      if (!spaced) break;
+      sep = spaced[0];
+      spaceChapter = true;
+    } else {
+      break;
+    }
     let j = i + sep.length;
     const ws = text.slice(j).match(/^\s*/);
     if (ws) j += ws[0].length;
@@ -252,6 +345,7 @@ function parseContinuationTail(text, start, book, initialChapter) {
     if (!num) break;
     const n1 = Number(num[1]);
     const hasColon = num[2] !== undefined;
+    if (spaceChapter && !hasColon) break;
     const isSemi = /^\s*;/.test(sep);
     if (hasColon) {
       const ok = addCoreRanges(ranges, book, n1, Number(num[2]), num[3] !== undefined ? Number(num[3]) : undefined, num[4] !== undefined ? Number(num[4]) : undefined);
@@ -298,20 +392,38 @@ function pushNamedRef(out, text, book, rawBook, index, end, ranges, version) {
   });
 }
 
-function parseNamedReferences(text) {
+function blockUnresolvedCitation(text, match, occupied, blocked) {
+  const dummy = { maxCh: 999 };
+  const chapter = Number(match[2]) || 1;
+  const tail = parseContinuationTail(text, match.index + match[0].length, dummy, chapter, { spaceChapter: true });
+  const end = tail.end;
+  occupied.push({ start: match.index, end });
+  if (blocked) blocked.push({ index: match.index, length: Math.max(0, end - match.index) });
+}
+
+function parseNamedReferences(text, opts) {
   const out = [];
   if (!text) return out;
+  const preceding = (opts && opts.precedingText) || "";
+  const blocked = opts && opts.blocked;
   const occupied = [];
   function overlaps(a, b) {
     return a < b.end && b.start < (a + 1);
   }
+  function fullIndex(localIndex) {
+    return preceding.length + localIndex;
+  }
+  const context = preceding + text;
 
   CORE_RE.lastIndex = 0;
   let m;
   while ((m = CORE_RE.exec(text))) {
-    const book = lookupBook(m[1]);
-    if (!book) continue;
     if (isAmbiguousLowercase(m[1])) continue;
+    const book = resolveBookAlias(m[1], context, fullIndex(m.index));
+    if (!book) {
+      blockUnresolvedCitation(text, m, occupied, blocked);
+      continue;
+    }
     const chapter = Number(m[2]);
     const verseStart = Number(m[3]);
     const ranges = [];
@@ -319,7 +431,7 @@ function parseNamedReferences(text) {
       continue;
     }
     const lastCh = ranges[ranges.length - 1].chapter;
-    const tail = parseContinuationTail(text, m.index + m[0].length, book, lastCh);
+    const tail = parseContinuationTail(text, m.index + m[0].length, book, lastCh, { spaceChapter: true });
     ranges.push(...tail.ranges);
     const end = tail.end;
     occupied.push({ start: m.index, end });
@@ -328,15 +440,15 @@ function parseNamedReferences(text) {
 
   BARE_CHAPTERS_RE.lastIndex = 0;
   while ((m = BARE_CHAPTERS_RE.exec(text))) {
-    const book = lookupBook(m[1]);
-    if (!book) continue;
     if (isAmbiguousLowercase(m[1])) continue;
+    const book = resolveBookAlias(m[1], context, fullIndex(m.index));
+    if (!book) continue;
     const startCh = Number(m[2]);
     if (startCh < 1 || startCh > book.maxCh) continue;
     // skip if this book+chapter is already inside a core match (shouldn't be, no colon)
     if (occupied.some((o) => m.index >= o.start && m.index < o.end)) continue;
     const ranges = [wholeChapter(startCh)];
-    const tail = parseContinuationTail(text, m.index + m[0].length, book, startCh);
+    const tail = parseContinuationTail(text, m.index + m[0].length, book, startCh, { spaceChapter: true });
     ranges.push(...tail.ranges);
     if (ranges.length < 2) continue; // need at least "Book N; M"
     occupied.push({ start: m.index, end: tail.end });
@@ -345,14 +457,14 @@ function parseNamedReferences(text) {
 
   NUMBERED_BOOK_CHAPTER_RE.lastIndex = 0;
   while ((m = NUMBERED_BOOK_CHAPTER_RE.exec(text))) {
-    const book = lookupBook(m[1]);
-    if (!book) continue;
     if (isAmbiguousLowercase(m[1])) continue;
+    const book = resolveBookAlias(m[1], context, fullIndex(m.index));
+    if (!book) continue;
     const chapter = Number(m[2]);
     if (chapter < 1 || chapter > book.maxCh) continue;
     const matchEnd = m.index + m[0].length;
     if (occupied.some((o) => m.index < o.end && matchEnd > o.start)) continue;
-    const tail = parseContinuationTail(text, matchEnd, book, chapter);
+    const tail = parseContinuationTail(text, matchEnd, book, chapter, { spaceChapter: true });
     // Keep a trailing version ("1 Cor 13 ESV"). Do not swallow "and 7" or
     // "; 4:5"; those belong to the following reference, not this chapter.
     let end = matchEnd;
@@ -364,6 +476,18 @@ function parseNamedReferences(text) {
     if (occupied.some((o) => m.index < o.end && end > o.start)) continue;
     occupied.push({ start: m.index, end });
     pushNamedRef(out, text, book, m[1], m.index, end, [wholeChapter(chapter)], version);
+  }
+
+  // Unknown numbered abbreviations such as 5Ki.1:1 are not in BOOK_ALT.
+  // Occupy them so a comma cannot turn the leading digit into a verse.
+  const unknownNumbered = /(?<![\w])\d{1,2}[A-Za-z]{1,8}(?:\.\s*|\s+)\d{1,3}\s*[.:]\s*\d{1,3}(?:\s*[-–—]\s*(?:(?:\d{1,3})\s*[.:]\s*)?(?:\d{1,3}))?/g;
+  while ((m = unknownNumbered.exec(text))) {
+    const matchEnd = m.index + m[0].length;
+    if (occupied.some((o) => m.index < o.end && matchEnd > o.start)) continue;
+    const token = m[0].match(/^\d{1,2}\s*[A-Za-z]{1,8}/);
+    if (token && resolveBookAlias(token[0], context, fullIndex(m.index))) continue;
+    const fake = { index: m.index, 0: m[0], 2: (m[0].match(/(\d{1,3})\s*[.:]/) || [])[1] };
+    blockUnresolvedCitation(text, fake, occupied, blocked);
   }
 
   out.sort((a, b) => a.index - b.index);
@@ -415,7 +539,7 @@ function inferPrimaryBook(sourcePath, fileText) {
       return { book: lookupBook(named[0].book), chapter: named[0].ranges[0].chapter };
     }
     // "1 John 2;26-27 notes"
-    const loose = name.match(new RegExp("(" + BOOK_ALT + ")\\.?\\s+(\\d{1,3})", "i"));
+    const loose = name.match(new RegExp("(" + BOOK_ALT + ")" + BOOK_CHAPTER_SEP + "(\\d{1,3})", "i"));
     if (loose) {
       const book = lookupBook(loose[1]);
       if (book) return { book, chapter: Number(loose[2]) };
@@ -518,7 +642,11 @@ function buildResolved(book, index, length, raw, ranges, version) {
  *  - Times (3:16 PM) and section numbers (§4.3, or dotted 4.1) are not linked.
  */
 function parseReferences(text, opts) {
-  const named = parseNamedReferences(text || "");
+  const blocked = [];
+  const named = parseNamedReferences(text || "", {
+    precedingText: (opts && opts.precedingText) || "",
+    blocked,
+  });
   if (!opts) return named;
 
   const preceding = opts.precedingText || "";
@@ -557,8 +685,10 @@ function parseReferences(text, opts) {
   let m;
   while ((m = BOOKLESS_RE.exec(text))) {
     if (isInsideNamed(named, m.index, m[0].length)) continue;
+    if (blocked.some((b) => m.index >= b.index && m.index < b.index + b.length)) continue;
     // leading char: skip §4:3 or word-internal
     if (m.index > 0 && /[A-Za-z0-9]/.test(text[m.index - 1])) continue;
+    if (gluedAbbrevBefore(text, m.index)) continue;
     const ctx = resolveBookAndChapter(offset + m.index, false);
     if (!ctx.book) continue;
     const ranges = [];
@@ -577,6 +707,7 @@ function parseReferences(text, opts) {
   VERSE_FORM_RE.lastIndex = 0;
   while ((m = VERSE_FORM_RE.exec(text))) {
     if (isInsideNamed(named, m.index, m[0].length)) continue;
+    if (blocked.some((b) => m.index >= b.index && m.index < b.index + b.length)) continue;
     if (out.some((r) => m.index >= r.index && m.index < r.index + r.length)) continue;
     const ctx = resolveBookAndChapter(offset + m.index, true);
     if (!ctx.book || !ctx.chapter) continue;
@@ -902,6 +1033,8 @@ const core = {
   inferBookFromToken,
   parseContinuationTail,
   lookupBook,
+  inLexiconSection,
+  resolveBookAlias,
   chapterPath,
   blbUrl,
   extractVerses,
@@ -1476,8 +1609,10 @@ module.exports = class BibleReferenceCards extends Plugin {
       }
 
       const first = ref.ranges[0];
-      const blb = result.moreUrl || core.blbUrl(result.blbVersion || ref.version || "kjv", ref.blb, first.chapter, first.start);
-      if (result.more) {
+      const blb = ref.blb
+        ? (result.moreUrl || core.blbUrl(result.blbVersion || ref.version || "kjv", ref.blb, first.chapter, first.start))
+        : "";
+      if (result.more && blb) {
         const moreLink = body.createEl("a", {
           cls: "brh-card-more",
           text: "More »",
@@ -1495,12 +1630,14 @@ module.exports = class BibleReferenceCards extends Plugin {
           this.closeCard();
         });
       }
-      const blbBtn = actions.createEl("button", { text: "Open on Blue Letter Bible" });
-      blbBtn.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        window.open(blb);
-      });
+      if (blb) {
+        const blbBtn = actions.createEl("button", { text: "Open on Blue Letter Bible" });
+        blbBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.open(blb);
+        });
+      }
       this.placeCard(card, anchor);
     } catch (e) {
       console.error("bible-reference-cards", e);
@@ -1648,7 +1785,7 @@ module.exports = class BibleReferenceCards extends Plugin {
   }
 
   blbUserAgent() {
-    const version = this.manifest && this.manifest.version ? this.manifest.version : "1.2.2";
+    const version = this.manifest && this.manifest.version ? this.manifest.version : "1.3.0";
     return "BibleReferenceCards/" + version + " (Obsidian plugin; personal non-commercial Bible study; +https://github.com/DocGRD/obsidian-bible-reference-cards)";
   }
 
@@ -1737,8 +1874,10 @@ module.exports = class BibleReferenceCards extends Plugin {
     let missing = "";
 
     if (!pick.version) {
-      missing = "This passage is not saved in the vault. You can open it on Blue Letter Bible.";
-      return { verses, localPath, note, missing, blbVersion: ref.version || "kjv", localVersion: null };
+      missing = ref.blb
+        ? "This passage is not saved in the vault. You can open it on Blue Letter Bible."
+        : "This passage is not available in the local Bible notes.";
+      return { verses, localPath, note, missing, blbVersion: ref.blb ? (ref.version || "kjv") : null, localVersion: null };
     }
 
     if (!ignoreRequested && ref.version && !pick.usedRequested) {

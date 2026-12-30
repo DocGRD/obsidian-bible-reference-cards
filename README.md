@@ -2,7 +2,7 @@
 
 Bible references in your notes become hover cards. The plugin is free, for personal Bible study, and not for sale.
 
-A reference such as `John 3:16` or `Rom 5:12; 6:23` is underlined. Hover or click it and a card shows the verses. You can open the chapter note in your vault, or open the same passage on [Blue Letter Bible](https://www.blueletterbible.org/).
+A reference such as `John 3:16`, `Rom 5:12; 6:23`, or a lexicon citation such as `Mat.8:8` is underlined. Hover or click it and a card shows the verses. You can open the chapter note in your vault, or open the same passage on [Blue Letter Bible](https://www.blueletterbible.org/).
 
 ## Install
 
@@ -89,6 +89,16 @@ These forms are linked when a book can be determined:
 A semicolon after a finished range starts a new segment: `Genesis 2:15-25; 3:16-19` is Genesis 2:15-25 and Genesis 3:16-19. After a comma, a bare number is a verse in the same chapter (`Rom 1:16-18, 25`). After a semicolon, a bare number with no colon is a whole chapter (`John 3:16; 4` or `John 3; 4`).
 
 References inside `bible/` chapter notes are left alone, so the Bible text itself is not turned into cards.
+
+## Lexicon and STEPBible citations
+
+Greek lexicon notes often copy STEPBible / Abbott-Smith citations. Those use a short book abbreviation, a dot, and no space: `Mat.8:8`, `Luk.7:7`, `1Co.14:9`, `Jhn.1:1`, `I Jhn.1:10`. The same dotted form works with the other STEP and OSIS abbreviations, including `Mrk`, `Php`, `1Jn`, `Jol`, and `Nam`.
+
+A space after that first citation continues the same book when the next piece is another chapter and verse: `Act.20:4 21:29` is Acts 20:4 and Acts 21:29. A comma plus a bare verse stays in the same chapter: `Php.4:15, 17` and `Jhn.1:1, 14`. Ranges such as `Mat.13:20-23` stay one span. Plain lines such as `Acts 20:4, Acts 21:29, 2 Timothy 4:20` still work.
+
+Under the heading `## Modern Lexicon — Abbott-Smith / TBESG`, until the next `##` heading, Kingdoms citations use Septuagint numbering: `1Ki` is 1 Samuel, `2Ki` is 2 Samuel, `3Ki` is 1 Kings, and `4Ki` is 2 Kings. `Jdth` is Judith. Outside that section, `1Ki` and `2Ki` stay 1 Kings and 2 Kings. An unrecognized numbered abbreviation such as `5Ki.1:1` stays unlinked and does not split into a partial reference.
+
+Apocrypha and LXX books that show up in those notes (`Sir`, `Wis`, `1Ma`, `2Ma`, `3Ma`, and the rest of that set) are linked too. The card uses a matching chapter note when the vault has one. Blue Letter Bible does not host those passage pages, so a missing local text shows a not-available card instead of a dead link. Strong's numbers such as `G5161`, times, and ordinary numbers stay unlinked.
 
 ## Settings
 
